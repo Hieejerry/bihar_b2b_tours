@@ -26,3 +26,17 @@ tracked by Git.
 ## Before launch
 
 Use `.env.example` as a reference and set the listed values in your deployment platform's environment settings (or your local shell). Set a secure `DJANGO_SECRET_KEY`, your real `SALES_EMAIL`, email provider credentials, and allowed domain names. The local default prints email messages to the terminal.
+
+## Deploy to Render
+
+The `render.yaml` Blueprint creates a free Django web service, collects static
+files, and applies database migrations at startup. Push the repository to
+GitHub, then in Render choose **New → Blueprint** and connect this repository.
+When prompted, enter the Hostinger `EMAIL_HOST_USER` and `EMAIL_HOST_PASSWORD`.
+The Blueprint sets the remaining SMTP values and generates `DJANGO_SECRET_KEY`.
+
+This deployment keeps the existing SQLite database and does not require
+PostgreSQL. Render's free web service has temporary storage, so Django admin
+enquiry records can be lost when the service restarts, redeploys, or spins
+down. SMTP email is sent separately and does not depend on retaining those
+database records.

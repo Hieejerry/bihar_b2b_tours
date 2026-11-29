@@ -42,7 +42,7 @@ button, input, select, textarea { font: inherit; }
 .nav-toggle { display: none; border: 0; background: transparent; padding: 7px; }
 .nav-toggle span { display: block; width: 25px; height: 2px; margin: 5px 0; background: var(--ink); transition: transform .2s, opacity .2s; }
 
-.hero { position: relative; min-height: 700px; color: white; display: grid; align-items: center; overflow: hidden; background-color: #203f38; background-image: url("../images/hero/hero-background.jpeg"), url("../images/hero/hero-background.jpg"), url("https://images.unsplash.com/photo-1566552881560-0be862a7c0ae?auto=format&fit=crop&w=2000&q=90"); background-position: center, center, center; background-size: cover, cover, cover; background-repeat: no-repeat, no-repeat, no-repeat; }
+.hero { position: relative; min-height: 700px; color: white; display: grid; align-items: center; overflow: hidden; background-color: #203f38; background-image: url("../images/hero/hero-background.jpeg"), url("https://images.unsplash.com/photo-1566552881560-0be862a7c0ae?auto=format&fit=crop&w=2000&q=90"); background-position: center, center; background-size: cover, cover; background-repeat: no-repeat, no-repeat; }
 .hero-overlay { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(10,38,33,.91) 0%, rgba(10,38,33,.72) 46%, rgba(10,38,33,.22) 100%); }
 .hero-content { position: relative; padding: 92px 0 130px; }
 .eyebrow { display: flex; align-items: center; gap: 10px; margin: 0 0 21px; color: #a57928; font-size: 11px; font-weight: 700; letter-spacing: .15em; text-transform: uppercase; }
