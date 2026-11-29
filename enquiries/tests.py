@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+from unittest.mock import patch
 
 from django.test import TestCase
 from django.urls import reverse
@@ -47,3 +48,27 @@ class HomeViewTests(TestCase):
         enquiry = Enquiry.objects.get()
         self.assertEqual(enquiry.company_name, "Example Tours")
         self.assertEqual(enquiry.destinations, "Bodh Gaya, Rajgir, Nalanda")
+
+    @patch("enquiries.views.EmailMessage.send", side_effect=OSError("SMTP unavailable"))
+    def test_enquiry_submission_survives_email_failure(self, _send):
+        start = date.today() + timedelta(days=30)
+        response = self.client.post(
+            reverse("home"),
+            {
+                "name": "Asha Sharma",
+                "company_name": "Example Tours",
+                "email": "asha@example.test",
+                "phone": "+91 98765 43210",
+                "city_country": "Delhi, India",
+                "travel_start_date": start.isoformat(),
+                "guests": 18,
+                "destinations": ["Bodh Gaya"],
+                "tour_type": "Group",
+                "hotel_category": "3-star",
+                "transport": "Tempo Traveller",
+                "requirements": "Need twin rooms.",
+                "consent_given": "on",
+            },
+        )
+        self.assertRedirects(response, f"{reverse('home')}#enquiry")
+        self.assertEqual(Enquiry.objects.count(), 1)

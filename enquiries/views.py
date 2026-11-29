@@ -1,5 +1,6 @@
 from pathlib import Path
 from urllib.parse import quote
+import logging
 
 from django.conf import settings
 from django.contrib import messages
@@ -14,6 +15,7 @@ from .forms import EnquiryForm
 
 DESTINATION_GALLERY_FOLDERS = ("bodh-gaya", "rajgir", "nalanda", "vaishali & Kesariya")
 SUPPORTED_IMAGE_TYPES = {".jpg", ".jpeg", ".png", ".webp"}
+logger = logging.getLogger(__name__)
 
 
 @require_GET
@@ -57,7 +59,7 @@ def home(request):
 
 
 def send_enquiry_emails(enquiry):
-    """Send sales notification and an acknowledgement; email is console-only in local development."""
+    """Send notifications without allowing an SMTP outage to break submission."""
     details = f"""
 New B2B quote request
 
@@ -74,15 +76,16 @@ Hotels: {enquiry.hotel_category}
 Transport: {enquiry.transport}
 Requirements: {enquiry.requirements}
 """.strip()
-    EmailMessage(
-        subject=f"New B2B enquiry — {enquiry.company_name}",
-        body=details,
-        from_email=settings.DEFAULT_FROM_EMAIL,
-        to=[settings.SALES_EMAIL],
-        reply_to=[enquiry.email],
-    ).send(fail_silently=True)
+    try:
+        EmailMessage(
+            subject=f"New B2B enquiry — {enquiry.company_name}",
+            body=details,
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            to=[settings.SALES_EMAIL],
+            reply_to=[enquiry.email],
+        ).send(fail_silently=False)
 
-    reply = f"""
+        reply = f"""
 Dear {enquiry.name},
 
 Thank you for contacting Uruvela Journeys. We have received your Bihar tour requirement for {enquiry.guests} guest(s) and will share a B2B quotation shortly.
@@ -90,9 +93,11 @@ Thank you for contacting Uruvela Journeys. We have received your Bihar tour requ
 Regards,
 Uruvela Journeys
 """.strip()
-    EmailMessage(
-        subject="We received your B2B tour requirement",
-        body=reply,
-        from_email=settings.DEFAULT_FROM_EMAIL,
-        to=[enquiry.email],
-    ).send(fail_silently=True)
+        EmailMessage(
+            subject="We received your B2B tour requirement",
+            body=reply,
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            to=[enquiry.email],
+        ).send(fail_silently=False)
+    except Exception:
+        logger.exception("Could not send enquiry emails for enquiry id=%s", enquiry.pk)
