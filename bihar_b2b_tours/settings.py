@@ -111,6 +111,15 @@ CSRF_TRUSTED_ORIGINS.extend(
     for origin in os.environ.get("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",")
     if origin.strip()
 )
+# Render's custom domains are listed in ALLOWED_HOSTS, but Django also needs
+# their HTTPS origins explicitly trusted for browser form POST requests.
+if not DEBUG:
+    CSRF_TRUSTED_ORIGINS.extend(
+        f"https://{host}"
+        for host in ALLOWED_HOSTS
+        if host not in {"localhost", "127.0.0.1"} and not host.startswith("*")
+    )
+CSRF_TRUSTED_ORIGINS = list(dict.fromkeys(CSRF_TRUSTED_ORIGINS))
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_SSL_REDIRECT = os.environ.get("DJANGO_SECURE_SSL_REDIRECT", str(not DEBUG)).lower() == "true"
 SESSION_COOKIE_SECURE = not DEBUG
