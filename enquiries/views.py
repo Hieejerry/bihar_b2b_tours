@@ -1,10 +1,11 @@
 from pathlib import Path
 from urllib.parse import quote
+from urllib.request import Request, urlopen
+import json
 import logging
 
 from django.conf import settings
 from django.contrib import messages
-from django.core.mail import EmailMessage
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -20,11 +21,7 @@ logger = logging.getLogger(__name__)
 
 @require_GET
 def gallery_manifest(request):
-    """Return the local image files for every destination gallery.
-
-    This lets the site use every supported photo dropped into a destination
-    folder, without requiring a template or JavaScript change for each image.
-    """
+    """Return the local image files for every destination gallery."""
     gallery_root = Path(settings.BASE_DIR) / "static" / "images" / "destinations"
     galleries = {}
     for destination in DESTINATION_GALLERY_FOLDERS:
@@ -59,7 +56,7 @@ def home(request):
 
 
 def send_enquiry_emails(enquiry):
-    """Send notifications without allowing an SMTP outage to break submission."""
+    """Send notifications through Brevo's HTTPS API on port 443."""
     details = f"""
 New B2B quote request
 
@@ -76,15 +73,21 @@ Hotels: {enquiry.hotel_category}
 Transport: {enquiry.transport}
 Requirements: {enquiry.requirements}
 """.strip()
-    try:
-        EmailMessage(
-            subject=f"New B2B enquiry — {enquiry.company_name}",
-            body=details,
-            from_email=settings.DEFAULT_FROM_EMAIL,
-            to=[settings.SALES_EMAIL],
-            reply_to=[enquiry.email],
-        ).send(fail_silently=False)
+    if not settings.BREVO_API_KEY:
+        logger.error("BREVO_API_KEY is not configured; enquiry email was not sent")
+        return
 
+    sender_name, sender_email = _split_sender(settings.DEFAULT_FROM_EMAIL)
+    try:
+        _send_brevo_email(
+            subject=f"New B2B enquiry - {enquiry.company_name}",
+            body=details,
+            recipient=settings.SALES_EMAIL,
+            recipient_name="Uruvela Journeys sales",
+            reply_to=enquiry.email,
+            sender_name=sender_name,
+            sender_email=sender_email,
+        )
         reply = f"""
 Dear {enquiry.name},
 
@@ -93,11 +96,47 @@ Thank you for contacting Uruvela Journeys. We have received your Bihar tour requ
 Regards,
 Uruvela Journeys
 """.strip()
-        EmailMessage(
+        _send_brevo_email(
             subject="We received your B2B tour requirement",
             body=reply,
-            from_email=settings.DEFAULT_FROM_EMAIL,
-            to=[enquiry.email],
-        ).send(fail_silently=False)
+            recipient=enquiry.email,
+            recipient_name=enquiry.name,
+            sender_name=sender_name,
+            sender_email=sender_email,
+        )
     except Exception:
         logger.exception("Could not send enquiry emails for enquiry id=%s", enquiry.pk)
+
+
+def _split_sender(value):
+    """Return Brevo's separate sender name and email fields."""
+    if "<" in value and value.endswith(">"):
+        name, email = value.rsplit("<", 1)
+        return name.strip(), email[:-1].strip()
+    return "Uruvela Journeys", value.strip()
+
+
+def _send_brevo_email(*, subject, body, recipient, recipient_name, sender_name,
+                      sender_email, reply_to=None):
+    payload = {
+        "sender": {"name": sender_name, "email": sender_email},
+        "to": [{"email": recipient, "name": recipient_name}],
+        "subject": subject,
+        "textContent": body,
+    }
+    if reply_to:
+        payload["replyTo"] = {"email": reply_to}
+
+    request = Request(
+        settings.BREVO_API_URL,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "accept": "application/json",
+            "api-key": settings.BREVO_API_KEY,
+            "content-type": "application/json",
+        },
+        method="POST",
+    )
+    with urlopen(request, timeout=settings.EMAIL_TIMEOUT) as response:
+        if response.status >= 300:
+            raise RuntimeError(f"Brevo API returned HTTP {response.status}")

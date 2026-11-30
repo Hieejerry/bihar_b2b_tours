@@ -16,12 +16,12 @@ python manage.py runserver
 
 Open `http://127.0.0.1:8000/`. Manage enquiries at `http://127.0.0.1:8000/admin/`.
 
-## Enable Hostinger Webmail notifications
+## Enable email notifications on Render Free
 
-Copy `.env.example` to a new `.env` file in the project root. Replace only
-`EMAIL_HOST_PASSWORD` with the password for `Operations@uruvelajourneys.com`,
-then restart the Django server. The password stays on this computer and is not
-tracked by Git.
+Render Free blocks outbound SMTP ports, so the app sends through Brevo's HTTPS
+transactional email API instead. Create a Brevo API key, set `BREVO_API_KEY`
+in Render Environment Variables, and redeploy. The sender address must be
+verified in Brevo. The API key must never be committed to Git.
 
 ## Before launch
 

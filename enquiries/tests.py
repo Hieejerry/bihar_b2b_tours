@@ -22,7 +22,8 @@ class HomeViewTests(TestCase):
             {"bodh-gaya", "rajgir", "nalanda", "vaishali & Kesariya"},
         )
 
-    def test_valid_enquiry_is_saved(self):
+    @patch("enquiries.views._send_brevo_email")
+    def test_valid_enquiry_is_saved(self, _send):
         start = date.today() + timedelta(days=30)
         response = self.client.post(
             reverse("home"),
@@ -49,7 +50,7 @@ class HomeViewTests(TestCase):
         self.assertEqual(enquiry.company_name, "Example Tours")
         self.assertEqual(enquiry.destinations, "Bodh Gaya, Rajgir, Nalanda")
 
-    @patch("enquiries.views.EmailMessage.send", side_effect=OSError("SMTP unavailable"))
+    @patch("enquiries.views._send_brevo_email", side_effect=OSError("Brevo unavailable"))
     def test_enquiry_submission_survives_email_failure(self, _send):
         start = date.today() + timedelta(days=30)
         response = self.client.post(

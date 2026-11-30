@@ -29,3 +29,5 @@ services:
         value: "Uruvela Journeys <Operations@uruvelajourneys.com>"
       - key: SALES_EMAIL
         value: Operations@uruvelajourneys.com
+      - key: BREVO_API_KEY
+        sync: false
